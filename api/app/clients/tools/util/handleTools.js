@@ -69,6 +69,7 @@ const { createRoleHandoffTool } = require('./requestRoleHandoff');
 const { createRequestThreadTools } = require('./requestThreads');
 const { createRequestDecisionTool } = require('./requestDecision');
 const { createMentionedPeopleTool } = require('./mentionedPeople');
+const { createAsyncTaskTools } = require('./asyncTasks');
 const { primeFiles: primeCodeFiles } = require('~/server/services/Files/Code/process');
 const { getUserPluginAuthValue } = require('~/server/services/PluginService');
 const { loadAuthValues } = require('~/server/services/Tools/credentials');
@@ -226,7 +227,16 @@ const loadTools = async ({
     tavily_search_results_json: TavilySearchResults,
   };
 
+  let asyncTaskTools;
+  const getAsyncTaskTools = () => {
+    asyncTaskTools ??= createAsyncTaskTools({ req: options.req });
+    return asyncTaskTools;
+  };
   const customConstructors = {
+    list_async_task_profiles: async () => getAsyncTaskTools()[0],
+    register_async_task: async () => getAsyncTaskTools()[1],
+    get_async_task: async () => getAsyncTaskTools()[2],
+    wait_async_task: async () => getAsyncTaskTools()[3],
     route_request_to_role: async () => createRoleHandoffTool({ req: options.req, agentId: agent?.id }),
     record_request_decision: async () => createRequestDecisionTool({ req: options.req }),
     message_request_participant: async () =>

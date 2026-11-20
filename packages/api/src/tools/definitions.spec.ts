@@ -75,6 +75,40 @@ describe('definitions.ts', () => {
     expect(definition?.schema.properties).not.toHaveProperty('approverEmail');
   });
 
+  it('registers generic async task tools and keeps task ownership out of model arguments', async () => {
+    const profileList = getToolDefinition('list_async_task_profiles');
+    const register = getToolDefinition('register_async_task');
+    const get = getToolDefinition('get_async_task');
+    const wait = getToolDefinition('wait_async_task');
+    expect(profileList?.toolType).toBe('builtin');
+    expect(register?.schema.required).toEqual(['taskType', 'profile', 'externalId']);
+    expect(register?.schema.properties).not.toHaveProperty('ownerId');
+    expect(register?.schema.properties).not.toHaveProperty('tenantId');
+    expect(get?.schema.required).toEqual(['taskId']);
+    expect(wait?.description).toMatch(/run_in_background/i);
+
+    mockIsBuiltInTool.mockReturnValue(true);
+    const result = await loadToolDefinitions(
+      {
+        userId: 'user-123',
+        agentId: 'agent-123',
+        tools: [
+          'list_async_task_profiles',
+          'register_async_task',
+          'get_async_task',
+          'wait_async_task',
+        ],
+      },
+      { getOrFetchMCPServerTools: mockGetOrFetchMCPServerTools, isBuiltInTool: mockIsBuiltInTool },
+    );
+    expect(result.toolDefinitions.map(({ name }) => name)).toEqual([
+      'list_async_task_profiles',
+      'register_async_task',
+      'get_async_task',
+      'wait_async_task',
+    ]);
+  });
+
   describe('loadToolDefinitions', () => {
     it('should return empty result for empty tools array', async () => {
       const params: LoadToolDefinitionsParams = {

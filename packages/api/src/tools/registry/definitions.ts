@@ -538,6 +538,66 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
     } as ExtendedJsonSchema,
     toolType: 'builtin',
   },
+  list_async_task_profiles: {
+    name: 'list_async_task_profiles',
+    description:
+      'List server-configured asynchronous task monitoring profiles. Select only a profile returned by this tool.',
+    schema: { type: 'object', properties: {}, additionalProperties: false } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+  register_async_task: {
+    name: 'register_async_task',
+    description:
+      'Register an already-started upstream operation using its real task ID so the control plane can monitor it. This does not start or modify the upstream operation.',
+    schema: {
+      type: 'object',
+      properties: {
+        taskType: { type: 'string', minLength: 1, maxLength: 80 },
+        profile: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 80,
+          description: 'A profile returned by list_async_task_profiles.',
+        },
+        externalId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 500,
+          description: 'Stable task/run ID returned by the upstream system.',
+        },
+        idempotencyKey: { type: 'string', maxLength: 200 },
+        title: { type: 'string', maxLength: 160 },
+      },
+      required: ['taskType', 'profile', 'externalId'],
+      additionalProperties: false,
+    } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+  get_async_task: {
+    name: 'get_async_task',
+    description:
+      'Get the latest status and concise summary for a registered task available to the signed-in user.',
+    schema: {
+      type: 'object',
+      properties: { taskId: { type: 'string', minLength: 1, maxLength: 100 } },
+      required: ['taskId'],
+      additionalProperties: false,
+    } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+  wait_async_task: {
+    name: 'wait_async_task',
+    description:
+      'Wait for a registered task to reach a terminal state. Set run_in_background true so the user can continue chatting; returns status and configured summary, not raw logs.',
+    schema: {
+      type: 'object',
+      properties: { taskId: { type: 'string', minLength: 1, maxLength: 100 } },
+      required: ['taskId'],
+      additionalProperties: false,
+    } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+
 };
 
 export function getToolDefinition(toolName: string): ToolRegistryDefinition | undefined {
