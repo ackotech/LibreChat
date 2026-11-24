@@ -78,6 +78,37 @@ describe('request tracker config', () => {
   });
 });
 
+describe('feedback review config', () => {
+  it('is disabled by default with no reviewers', () => {
+    expect(configSchema.parse({ version: '1.0' }).feedbackReview).toEqual({
+      enabled: false,
+      reviewerEmails: [],
+      maxResults: 25,
+      maxMessagesPerChat: 60,
+    });
+  });
+
+  it('accepts a bounded reviewer allowlist and rejects invalid email addresses', () => {
+    expect(
+      configSchema.safeParse({
+        version: '1.0',
+        feedbackReview: {
+          enabled: true,
+          reviewerEmails: ['reviewer@example.com'],
+          maxResults: 50,
+          maxMessagesPerChat: 100,
+        },
+      }).success,
+    ).toBe(true);
+    expect(
+      configSchema.safeParse({
+        version: '1.0',
+        feedbackReview: { reviewerEmails: ['not-an-email'] },
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe('authenticated 2FA management rate limits', () => {
   it('accepts an account budget and defaults an empty configuration to seven requests', () => {
     for (const [input, expected] of [

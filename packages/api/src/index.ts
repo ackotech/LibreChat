@@ -82,6 +82,7 @@ export * from './conversations';
 export * from './requests/controlPlane';
 export * from './requests/asyncTasks';
 export * from './requests/security';
+export * from './feedback/review';
 /* Skills */
 export * from './schedules';
 export * from './schedules/service';

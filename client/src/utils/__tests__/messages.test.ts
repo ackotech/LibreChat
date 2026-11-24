@@ -415,6 +415,28 @@ describe('areMessageFieldsEqual', () => {
   it.each(FIELD_MUTATIONS)('re-renders when %s changes', (_label, mutation) => {
     expect(areMessageFieldsEqual(makeFieldsMsg(), makeFieldsMsg(mutation))).toBe(false);
   });
+
+  it('re-renders when feedback reason changes without changing its rating', () => {
+    const previous = makeFieldsMsg({
+      feedback: { rating: 'thumbsDown', tag: 'inaccurate' },
+    } as unknown as Partial<TMessage>);
+    const next = makeFieldsMsg({
+      feedback: { rating: 'thumbsDown', tag: 'not_helpful' },
+    } as unknown as Partial<TMessage>);
+
+    expect(areMessageFieldsEqual(previous, next)).toBe(false);
+  });
+
+  it('re-renders when feedback comment changes without changing its rating', () => {
+    const previous = makeFieldsMsg({
+      feedback: { rating: 'thumbsDown', tag: 'inaccurate', text: 'first comment' },
+    } as unknown as Partial<TMessage>);
+    const next = makeFieldsMsg({
+      feedback: { rating: 'thumbsDown', tag: 'inaccurate', text: 'updated comment' },
+    } as unknown as Partial<TMessage>);
+
+    expect(areMessageFieldsEqual(previous, next)).toBe(false);
+  });
 });
 
 const baseMessage = makeFieldsMsg();

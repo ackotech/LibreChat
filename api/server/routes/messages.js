@@ -706,12 +706,21 @@ router.put(
         return res.status(400).json({ error: 'Invalid feedback' });
       }
 
+      const feedbackUpdate = feedbackResult
+        ? {
+            $set: { feedback: feedbackResult.data },
+            $push: {
+              feedbackHistory: {
+                feedbackId: uuidv4(),
+                ...feedbackResult.data,
+                submittedAt: new Date(),
+              },
+            },
+          }
+        : { $set: { feedback: null } };
       const updatedMessage = await db.updateMessage(
         req?.user?.id,
-        {
-          messageId,
-          feedback: feedbackResult?.data ?? null,
-        },
+        { messageId, ...feedbackUpdate },
         { context: 'updateFeedback' },
       );
 

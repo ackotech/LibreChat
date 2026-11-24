@@ -14,6 +14,17 @@ version: 1.3.17
 #   baseUrl: "http://developer-productivity-control-plane:8080"
 #   deploymentId: "local"
 
+# Optional read-only feedback review tools for a small reviewer set. Keep the
+# matching Feedback Review agent shared only with these reviewers in LibreChat.
+# The server checks this allowlist on every tool invocation; agent visibility
+# alone does not grant access to feedback from other users.
+# feedbackReview:
+#   enabled: true
+#   reviewerEmails:
+#     - "knowledge-reviewer@acko.tech"
+#   maxResults: 25
+#   maxMessagesPerChat: 60
+
 # Cache settings: Set to true to enable caching
 cache: true
 

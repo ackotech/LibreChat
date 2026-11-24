@@ -2,7 +2,11 @@ import React, { useState, useMemo, useCallback, memo } from 'react';
 import { Copy, Check } from 'lucide';
 import { useAtomValue } from 'jotai';
 import { useRecoilState } from 'recoil';
-import { findMessageById, isUserInitiatedCompaction } from 'librechat-data-provider';
+import {
+  findMessageById,
+  fromMinimalFeedback,
+  isUserInitiatedCompaction,
+} from 'librechat-data-provider';
 import {
   Button,
   EditIcon,
@@ -295,7 +299,11 @@ const HoverButtons = ({
 
       {/* Feedback Buttons */}
       {!error && !isActiveStreamingMessage && !isCreatedByUser && handleFeedback != null && (
-        <Feedback handleFeedback={handleFeedback} feedback={message.feedback} isLast={isLast} />
+        <Feedback
+          handleFeedback={handleFeedback}
+          feedback={fromMinimalFeedback(message.feedback)}
+          isLast={isLast}
+        />
       )}
 
       {/* Regenerate Button */}

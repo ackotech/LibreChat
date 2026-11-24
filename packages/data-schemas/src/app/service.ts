@@ -172,6 +172,7 @@ export const AppService = async (params?: {
 
   const defaultConfig = {
     requestTracker: config.requestTracker,
+    feedbackReview: config.feedbackReview,
     ocr,
     paths,
     config,

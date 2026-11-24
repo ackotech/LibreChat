@@ -457,7 +457,7 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
   route_request_to_role: {
     name: 'route_request_to_role',
     description:
-      'Create or update a private, request-linked 1:1 handoff chat for the explicitly selected participant. The agent decides whether and whom to involve. This tool handles request/chat linking and sharing only; it does not decide whether review is required, record a decision, or execute infrastructure changes.',
+      'Resolve members of the exact LibreChat role or group selected from applicable knowledge, verify tenant and agent access, then create or update request-linked 1:1 chats and share read-only context. The Architect selects approver versus collaborator from the workflow purpose. This tool only routes and records that relationship; it does not decide policy or execute changes.',
     schema: {
       type: 'object',
       properties: {
@@ -465,24 +465,27 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
           type: 'string',
           minLength: 1,
           maxLength: 120,
-          description: 'Short title for the review request.',
+          description: 'Short title for this request handoff.',
         },
         recipientRole: {
           type: 'string',
           minLength: 1,
           maxLength: 120,
-          description: 'Exact LibreChat role or group name selected by the applicable knowledge policy.',
+          description:
+            'Exact LibreChat role or group name selected by the applicable knowledge policy.',
         },
         participantRole: {
           type: 'string',
           enum: ['approver', 'collaborator'],
-          description: 'Request relationship selected by the workflow: approver for a decision, collaborator for consultation.',
+          description:
+            'Request relationship selected by the workflow: approver for a decision, collaborator for consultation.',
         },
         summary: {
           type: 'string',
           minLength: 1,
           maxLength: 8000,
-          description: 'Agreed proposal, rationale, risks, assumptions, and requested approval.',
+          description:
+            'Relevant request context, rationale, risks, assumptions, and requested recipient contribution or decision.',
         },
       },
       required: ['title', 'recipientRole', 'participantRole', 'summary'],
@@ -498,8 +501,16 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
       type: 'object',
       properties: {
         decision: { type: 'string', enum: ['approved', 'rejected'] },
-        planRevision: { type: 'integer', minimum: 1, description: 'The planRevision from get_request_context for the reviewed plan.' },
-        conditions: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 1000 } },
+        planRevision: {
+          type: 'integer',
+          minimum: 1,
+          description: 'The planRevision from get_request_context for the reviewed plan.',
+        },
+        conditions: {
+          type: 'array',
+          maxItems: 20,
+          items: { type: 'string', minLength: 1, maxLength: 1000 },
+        },
         validUntil: { type: 'string', format: 'date-time' },
         note: { type: 'string', maxLength: 4000 },
       },
@@ -516,8 +527,17 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
       type: 'object',
       properties: {
         email: { type: 'string', format: 'email', description: 'Participant email.' },
-        message: { type: 'string', minLength: 1, maxLength: 4000, description: 'Question or concise update.' },
-        role: { type: 'string', enum: ['approver', 'collaborator'], description: 'Role for a newly linked participant.' },
+        message: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 4000,
+          description: 'Question or concise update.',
+        },
+        role: {
+          type: 'string',
+          enum: ['approver', 'collaborator'],
+          description: 'Role for a newly linked participant.',
+        },
       },
       required: ['email', 'message'],
       additionalProperties: false,
@@ -531,9 +551,61 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
     schema: {
       type: 'object',
       properties: {
-        query: { type: 'string', minLength: 1, maxLength: 1000, description: 'Information to look for across request chats.' },
+        query: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 1000,
+          description: 'Information to look for across request chats.',
+        },
       },
       required: ['query'],
+      additionalProperties: false,
+    } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+  list_feedback: {
+    name: 'list_feedback',
+    description:
+      'List recent LibreChat thumbs-up and thumbs-down feedback visible to the configured review team. Returns feedback identifiers, rating, reason, optional comment, and timestamp; it does not return conversation content.',
+    schema: {
+      type: 'object',
+      properties: {
+        rating: {
+          type: 'string',
+          enum: ['thumbsUp', 'thumbsDown'],
+          description: 'Optionally filter by rating.',
+        },
+        since: {
+          type: 'string',
+          format: 'date-time',
+          description: 'Optional inclusive start time in ISO 8601 format.',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum entries; capped by server configuration.',
+        },
+      },
+      additionalProperties: false,
+    } as ExtendedJsonSchema,
+    toolType: 'builtin',
+  },
+  get_feedback_context: {
+    name: 'get_feedback_context',
+    description:
+      'Retrieve the source assistant response and surrounding conversation for one feedback entry. If linked to a request, also retrieve every tracker-confirmed participant chat with its participant identity, role, and whether that participant actually replied. A linked chat may contain only seeded context and no participant reply. The feedback ID must come from list_feedback.',
+    schema: {
+      type: 'object',
+      properties: {
+        feedbackId: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 160,
+          description: 'The feedbackId returned by list_feedback.',
+        },
+      },
+      required: ['feedbackId'],
       additionalProperties: false,
     } as ExtendedJsonSchema,
     toolType: 'builtin',
@@ -597,7 +669,6 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
     } as ExtendedJsonSchema,
     toolType: 'builtin',
   },
-
 };
 
 export function getToolDefinition(toolName: string): ToolRegistryDefinition | undefined {

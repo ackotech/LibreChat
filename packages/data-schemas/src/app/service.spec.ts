@@ -330,10 +330,17 @@ describe('AppService request tracker config', () => {
         baseUrl: 'http://developer-productivity-control-plane-local:8081',
         deploymentId: 'local',
       },
+      feedbackReview: {
+        enabled: true,
+        reviewerEmails: ['reviewer@example.com'],
+        maxResults: 25,
+        maxMessagesPerChat: 60,
+      },
     } as DeepPartial<TCustomConfig>;
 
     const result = await AppService({ config });
 
     expect(result.requestTracker).toEqual(config.requestTracker);
+    expect(result.feedbackReview).toEqual(config.feedbackReview);
   });
 });

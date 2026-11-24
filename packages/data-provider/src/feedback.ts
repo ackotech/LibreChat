@@ -126,6 +126,8 @@ export const feedbackSchema = z
 
 export type TMinimalFeedback = z.infer<typeof feedbackSchema>;
 
+export type TStoredFeedback = TMinimalFeedback | TFeedback;
+
 export type TFeedback = {
   rating: TFeedbackRating;
   tag: TFeedbackTag | undefined;
@@ -144,9 +146,24 @@ export function toMinimalFeedback(feedback: TFeedback | undefined): TMinimalFeed
   };
 }
 
-export function getTagByKey(key: TFeedbackTagKey | undefined): TFeedbackTag | undefined {
+export function getTagByKey(key: string | undefined): TFeedbackTag | undefined {
   if (!key) {
     return undefined;
   }
   return FEEDBACK_TAGS.find((tag) => tag.key === key);
+}
+
+/** Converts the string-tag feedback returned by the API into the UI's tagged shape. */
+export function fromMinimalFeedback(feedback?: TStoredFeedback | null): TFeedback | undefined {
+  if (!feedback) {
+    return undefined;
+  }
+
+  const tagKey = typeof feedback.tag === 'string' ? feedback.tag : feedback.tag?.key;
+  const tag = getTagByKey(tagKey);
+  if (!tag) {
+    return undefined;
+  }
+
+  return { rating: feedback.rating, tag, text: feedback.text };
 }

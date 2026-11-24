@@ -192,6 +192,17 @@ describe('MCP Tool Authorization', () => {
       expect(mockGetAllServerConfigs).not.toHaveBeenCalled();
     });
 
+    test('should keep feedback review tools without querying MCP registry', async () => {
+      const result = await filterAuthorizedTools({
+        tools: ['list_feedback', 'get_feedback_context'],
+        userId,
+        availableTools: {},
+      });
+
+      expect(result).toEqual(['list_feedback', 'get_feedback_context']);
+      expect(mockGetAllServerConfigs).not.toHaveBeenCalled();
+    });
+
     test('should not query MCP registry when no MCP tools are present', async () => {
       const result = await filterAuthorizedTools({
         tools: ['web_search', 'custom_tool'],

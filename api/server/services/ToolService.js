@@ -749,6 +749,8 @@ const nativeTools = new Set([
   'message_request_participant',
   'get_request_context',
   'get_mentioned_people',
+  'list_feedback',
+  'get_feedback_context',
 ]);
 
 const mcpServerPinPrefix = `${Constants.mcp_server}${Constants.mcp_delimiter}`;

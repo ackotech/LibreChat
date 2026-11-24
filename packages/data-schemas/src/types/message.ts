@@ -1,6 +1,6 @@
 import type {
   TFeedbackRating,
-  TFeedbackTag,
+  TFeedbackTagKey,
   UserSubmittedMessageFieldPath,
 } from 'librechat-data-provider';
 import type { Document } from 'mongoose';
@@ -43,6 +43,14 @@ export interface ISubagentTaskControlReceipt {
   messageTruncated?: boolean;
 }
 
+export interface IMessageFeedbackHistoryEntry {
+  feedbackId: string;
+  rating: TFeedbackRating;
+  tag: TFeedbackTagKey;
+  text?: string;
+  submittedAt: Date;
+}
+
 // @ts-ignore
 export interface IMessage extends Document {
   messageId: string;
@@ -72,9 +80,11 @@ export interface IMessage extends Document {
   finish_reason?: string;
   feedback?: {
     rating: TFeedbackRating;
-    tag: TFeedbackTag | undefined;
+    tag: TFeedbackTagKey | undefined;
     text?: string;
   };
+  /** Append-only submitted feedback records; `feedback` remains the current UI selection. */
+  feedbackHistory?: IMessageFeedbackHistoryEntry[];
   langfuseSampled?: boolean;
   langfuseDestinationIds?: string[];
   /** The run whose trace this response reports, when that run's id is not the message's own (a failed turn's error row). */

@@ -85,14 +85,14 @@ describe('PUT /:conversationId/:messageId/feedback', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     requireFeedbackEnabled.mockImplementation((req, res, next) => next());
-    updateMessage.mockImplementation((userId, { messageId, feedback }) =>
+    updateMessage.mockImplementation((userId, { messageId, feedback, $set }) =>
       Promise.resolve({
         messageId,
         conversationId: 'conversation-1',
         endpoint: 'openAI',
         langfuseSampled: true,
         langfuseDestinationIds: ['destination-1'],
-        feedback,
+        feedback: $set?.feedback ?? feedback,
       }),
     );
   });
@@ -114,10 +114,21 @@ describe('PUT /:conversationId/:messageId/feedback', () => {
       'user-1',
       {
         messageId: 'message-1',
-        feedback: {
-          rating: 'thumbsDown',
-          tag: 'inaccurate',
-          text: 'The answer is incorrect',
+        $set: {
+          feedback: {
+            rating: 'thumbsDown',
+            tag: 'inaccurate',
+            text: 'The answer is incorrect',
+          },
+        },
+        $push: {
+          feedbackHistory: expect.objectContaining({
+            rating: 'thumbsDown',
+            tag: 'inaccurate',
+            text: 'The answer is incorrect',
+            feedbackId: expect.any(String),
+            submittedAt: expect.any(Date),
+          }),
         },
       },
       { context: 'updateFeedback' },
@@ -135,8 +146,22 @@ describe('PUT /:conversationId/:messageId/feedback', () => {
     );
   });
 
+  it('stores repeated submissions as distinct feedback history entries', async () => {
+    for (const text of ['first comment', 'second comment']) {
+      await request(app)
+        .put('/api/messages/conversation-1/message-1/feedback')
+        .send({ feedback: { rating: 'thumbsDown', tag: 'inaccurate', text } });
+    }
+
+    const firstEntry = updateMessage.mock.calls[0][1].$push.feedbackHistory;
+    const secondEntry = updateMessage.mock.calls[1][1].$push.feedbackHistory;
+    expect(firstEntry.feedbackId).not.toBe(secondEntry.feedbackId);
+    expect(firstEntry.text).toBe('first comment');
+    expect(secondEntry.text).toBe('second comment');
+  });
+
   it('scores the trace of the run a failed turn stands for', async () => {
-    updateMessage.mockImplementationOnce((userId, { messageId, feedback }) =>
+    updateMessage.mockImplementationOnce((userId, { messageId, feedback, $set }) =>
       Promise.resolve({
         messageId,
         conversationId: 'conversation-1',
@@ -144,7 +169,7 @@ describe('PUT /:conversationId/:messageId/feedback', () => {
         langfuseSampled: true,
         langfuseDestinationIds: ['destination-1'],
         langfuseRunId: 'run-1',
-        feedback,
+        feedback: $set?.feedback ?? feedback,
       }),
     );
 
@@ -199,7 +224,7 @@ describe('PUT /:conversationId/:messageId/feedback', () => {
     expect(response.status).toBe(200);
     expect(updateMessage).toHaveBeenCalledWith(
       'user-1',
-      { messageId: 'message-1', feedback: null },
+      { messageId: 'message-1', $set: { feedback: null } },
       { context: 'updateFeedback' },
     );
   });

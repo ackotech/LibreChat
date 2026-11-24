@@ -3160,9 +3160,21 @@ const requestTrackerConfigSchema = z
     }
   });
 
+const feedbackReviewConfigSchema = z.object({
+  /** Enables the read-only feedback review agent tools. */
+  enabled: z.boolean().default(false),
+  /** Authenticated email addresses allowed to read feedback across users. */
+  reviewerEmails: z.array(z.string().email()).default([]),
+  /** Maximum feedback entries returned by one list call. */
+  maxResults: z.number().int().min(1).max(100).default(25),
+  /** Maximum messages returned for each conversation in a review context. */
+  maxMessagesPerChat: z.number().int().min(1).max(200).default(60),
+});
+
 export const configSchema = z.object({
   version: z.string(),
   requestTracker: requestTrackerConfigSchema.default({}),
+  feedbackReview: feedbackReviewConfigSchema.default({}),
   permissions: z.object({ maxWriteAttempts: permissionWriteAttemptsSchema }).optional(),
   cache: z.boolean().default(true),
   ocr: ocrSchema.optional(),

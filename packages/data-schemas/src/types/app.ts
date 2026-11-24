@@ -51,6 +51,8 @@ export interface AppConfig {
   config: Partial<TCustomConfig>;
   /** Request-tracker connection settings */
   requestTracker?: TCustomConfig['requestTracker'];
+  /** Read-only feedback review settings, including its server-side reviewer allowlist. */
+  feedbackReview?: TCustomConfig['feedbackReview'];
   /** OCR configuration */
   ocr?: TCustomConfig['ocr'];
   /** File paths configuration */

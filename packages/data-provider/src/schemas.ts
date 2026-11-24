@@ -6,7 +6,7 @@ import type { FunctionTool } from './types/tools';
 import type { TFile } from './types/files';
 import { CODE_ENVIRONMENT_MODES, CODE_WORKSPACE_ID_PATTERN } from './code/workspace';
 import { userSubmittedMessageFieldPathSchema } from './filters';
-import { TFeedback, feedbackSchema } from './feedback';
+import { TMinimalFeedback, feedbackSchema } from './feedback';
 import { CODE_APPROVAL_MODES } from './code/approval';
 import { Tools } from './types/tools';
 
@@ -1079,7 +1079,7 @@ export type TMessage = z.input<typeof tMessageSchema> & {
   clientTimestamp?: string;
   /** Client-only durable branch anchor while this message is an optimistic response. */
   clientQueueParentMessageId?: string;
-  feedback?: TFeedback;
+  feedback?: TMinimalFeedback;
 };
 
 export const coerceNumber = z.union([z.number(), z.string()]).transform((val) => {

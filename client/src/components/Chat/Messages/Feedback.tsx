@@ -241,8 +241,14 @@ function Feedback({ isLast = false, handleFeedback, feedback: initialFeedback }:
 
   const handleButtonFeedback = useCallback(
     (fb: TFeedback | undefined) => {
-      if (fb?.tag?.key === 'other') setOpenDialog(true);
-      else setOpenDialog(false);
+      if (fb?.tag?.key === 'other') {
+        // The comment dialog completes this submission; don't persist an
+        // intermediate reason-only event before the user saves it.
+        setFeedback(fb);
+        setOpenDialog(true);
+        return;
+      }
+      setOpenDialog(false);
       propagateMinimal(fb);
     },
     [propagateMinimal],

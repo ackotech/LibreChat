@@ -73,6 +73,62 @@ describe('definitions.ts', () => {
       }),
     );
     expect(definition?.schema.properties).not.toHaveProperty('approverEmail');
+    expect(definition?.description).toContain('exact LibreChat role or group');
+    expect(definition?.schema.properties?.participantRole?.enum).toEqual([
+      'approver',
+      'collaborator',
+    ]);
+    expect(definition?.description).not.toContain('normally needs no second review');
+  });
+
+  it('registers feedback review tools with the schemas used by the runtime tools', async () => {
+    const listFeedback = getToolDefinition('list_feedback');
+    const getFeedbackContext = getToolDefinition('get_feedback_context');
+
+    expect(listFeedback).toEqual(
+      expect.objectContaining({
+        name: 'list_feedback',
+        toolType: 'builtin',
+        schema: expect.objectContaining({
+          properties: expect.objectContaining({
+            rating: expect.objectContaining({ enum: ['thumbsUp', 'thumbsDown'] }),
+            since: expect.objectContaining({ format: 'date-time' }),
+            limit: expect.objectContaining({ minimum: 1, maximum: 100 }),
+          }),
+          additionalProperties: false,
+        }),
+      }),
+    );
+    expect(getFeedbackContext).toEqual(
+      expect.objectContaining({
+        name: 'get_feedback_context',
+        toolType: 'builtin',
+        schema: expect.objectContaining({
+          required: ['feedbackId'],
+          properties: expect.objectContaining({
+            feedbackId: expect.objectContaining({ minLength: 1, maxLength: 160 }),
+          }),
+          additionalProperties: false,
+        }),
+      }),
+    );
+
+    mockIsBuiltInTool.mockReturnValue(true);
+    const result = await loadToolDefinitions(
+      {
+        userId: 'user-123',
+        agentId: 'agent-feedback',
+        tools: ['list_feedback', 'get_feedback_context'],
+      },
+      {
+        getOrFetchMCPServerTools: mockGetOrFetchMCPServerTools,
+        isBuiltInTool: mockIsBuiltInTool,
+      },
+    );
+    expect(result.toolDefinitions.map(({ name }) => name)).toEqual([
+      'list_feedback',
+      'get_feedback_context',
+    ]);
   });
 
   it('registers generic async task tools and keeps task ownership out of model arguments', async () => {

@@ -119,6 +119,21 @@ const messageSchema: Schema<IMessage> = new Schema(
       default: undefined,
       required: false,
     },
+    feedbackHistory: {
+      type: [
+        new Schema(
+          {
+            feedbackId: { type: String, required: true },
+            rating: { type: String, enum: ['thumbsUp', 'thumbsDown'], required: true },
+            tag: { type: String, required: true },
+            text: { type: String },
+            submittedAt: { type: Date, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
     langfuseSampled: {
       type: Boolean,
     },

@@ -104,6 +104,8 @@ const systemTools = {
   record_request_decision: true,
   message_request_participant: true,
   get_request_context: true,
+  list_feedback: true,
+  get_feedback_context: true,
 };
 
 const MAX_SEARCH_LEN = 100;
