@@ -522,7 +522,7 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
   message_request_participant: {
     name: 'message_request_participant',
     description:
-      'Send a clarification question or concise update to a participant in this request. Reuses that participant’s single 1:1 chat for the request. When a participant answers a routed question, summarize the answer to the person who needs it in their existing request chat.',
+      'Message an existing request participant, or create a same-tenant collaborator chat for an explicitly selected person when the workflow calls for it. Reuses that participant’s single 1:1 chat for the request. For approval handoffs, use route_request_to_role with the policy-selected role or group; this tool cannot assign approver status.',
     schema: {
       type: 'object',
       properties: {
@@ -532,11 +532,6 @@ const agentToolDefinitions: Record<string, ToolRegistryDefinition> = {
           minLength: 1,
           maxLength: 4000,
           description: 'Question or concise update.',
-        },
-        role: {
-          type: 'string',
-          enum: ['approver', 'collaborator'],
-          description: 'Role for a newly linked participant.',
         },
       },
       required: ['email', 'message'],

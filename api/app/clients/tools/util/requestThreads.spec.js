@@ -154,11 +154,32 @@ describe('request-linked participant chats', () => {
     expect(db.saveConvo).not.toHaveBeenCalled();
   });
 
-  it('uses tracker role instead of forged local role when checking invitations', async () => {
+  it('lets a requester route a same-tenant participant without needing approver status', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ id: 'request-1', chats: [{ userId: 'requester-id', conversationId: source.conversationId, role: 'requester' }] })));
     const [messageParticipant] = createRequestThreadTools({ req, agentId: 'architect-agent' });
-    await expect(messageParticipant.invoke({ email: 'collaborator@example.com', message: 'See the private plan', role: 'approver' })).rejects.toThrow('request_invitation_forbidden');
-    expect(db.saveMessage).not.toHaveBeenCalled();
+    await messageParticipant.invoke({ email: 'collaborator@example.com', message: 'Please review this request.' });
+    expect(db.saveConvo).toHaveBeenCalledWith(
+      { userId: 'collaborator-id' },
+      expect.objectContaining({ requestId: 'request-1', requestRole: 'collaborator' }),
+      expect.any(Object),
+    );
+    expect(db.saveMessage).toHaveBeenCalled();
+  });
+
+  it('does not let direct-person routing assign approver status', async () => {
+    const [messageParticipant] = createRequestThreadTools({ req, agentId: 'architect-agent' });
+    await expect(
+      messageParticipant.invoke({
+        email: 'collaborator@example.com',
+        message: 'Please approve this request.',
+        role: 'approver',
+      }),
+    ).resolves.toBeDefined();
+    expect(db.saveConvo).toHaveBeenCalledWith(
+      { userId: 'collaborator-id' },
+      expect.objectContaining({ requestId: 'request-1', requestRole: 'collaborator' }),
+      expect.any(Object),
+    );
   });
 
   it('relays an attributed participant answer into the same linked conversation', async () => {

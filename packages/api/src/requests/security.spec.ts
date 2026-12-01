@@ -20,35 +20,29 @@ describe('request authorization', () => {
     ).toEqual({ requestId: 'request', role: 'approver' });
   });
 
-  it('rejects a new participant invited by a requester', () => {
+  it('allows a requester to invite a same-tenant participant', () => {
     expect(() =>
       authorizeParticipantInvitation({
-        actorRole: 'requester',
         actorTenant: 'team',
         targetTenant: 'team',
-        existing: false,
       }),
-    ).toThrow('request_invitation_forbidden');
+    ).not.toThrow();
   });
 
   it('allows an assigned approver to invite a same-tenant collaborator', () => {
     expect(() =>
       authorizeParticipantInvitation({
-        actorRole: 'approver',
         actorTenant: 'team',
         targetTenant: 'team',
-        existing: false,
       }),
     ).not.toThrow();
   });
 
-  it('rejects a cross-tenant recipient even for an approver', () => {
+  it('rejects a cross-tenant recipient regardless of request role', () => {
     expect(() =>
       authorizeParticipantInvitation({
-        actorRole: 'approver',
         actorTenant: 'team',
         targetTenant: 'other',
-        existing: true,
       }),
     ).toThrow('request_invitation_forbidden');
   });

@@ -25,15 +25,10 @@ export function recoverReviewAssignment(
 }
 
 export function authorizeParticipantInvitation(input: {
-  actorRole: string;
   actorTenant?: string | null;
   targetTenant?: string | null;
-  existing: boolean;
 }): void {
-  if (
-    (input.actorTenant || 'default') !== (input.targetTenant || 'default') ||
-    (!input.existing && input.actorRole !== 'approver')
-  ) {
+  if ((input.actorTenant || 'default') !== (input.targetTenant || 'default')) {
     throw new Error('request_invitation_forbidden');
   }
 }

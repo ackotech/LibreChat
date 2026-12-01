@@ -257,13 +257,12 @@ function createRequestThreadTools({ req, agentId }) {
   const messageParticipant = new DynamicStructuredTool({
     name: 'message_request_participant',
     description:
-      'Send a question or a concise update to a participant in this request. It reuses that participant’s single 1:1 chat for this request, creating it only if needed. When a participant answers a routed question, send a concise summary to the person who needs that answer. The same agent and model are retained.',
+      'Message an existing request participant, or create a same-tenant collaborator chat for an explicitly selected person when the workflow calls for it. It reuses that participant’s single 1:1 chat for this request. For approval handoffs, use route_request_to_role with the policy-selected role or group; this tool cannot assign approver status. When a participant answers a routed question, send a concise summary to the person who needs that answer. The same agent and model are retained.',
     schema: z.object({
       email: z.string().email().describe('Email of the request participant to message.'),
       message: z.string().min(1).max(4000).describe('Question or concise update to send.'),
-      role: z.enum(['approver', 'collaborator']).optional().describe('Role for a new participant thread.'),
     }),
-    func: async ({ email, message, role }) => {
+    func: async ({ email, message }) => {
       const request = await loadRequestContext(req);
       const normalizedEmail = email.trim().toLowerCase();
       const [target] = await db.findUsers(
@@ -287,11 +286,10 @@ function createRequestThreadTools({ req, agentId }) {
         throw new Error('The participant does not have access to this agent. Ask an agent administrator to grant access.');
       }
       const targetThread = request.threads.find((thread) => String(thread.user) === targetId);
+      const participantRole = targetThread?.requestRole || 'collaborator';
       authorizeParticipantInvitation({
-        actorRole: request.conversation.requestRole,
         actorTenant: request.user.tenantId,
         targetTenant: target.tenantId,
-        existing: Boolean(targetThread),
       });
       const targetConversationId =
         targetThread?.conversationId || stableUUID(`request-thread:${request.requestId}:${targetId}`);
@@ -308,7 +306,7 @@ function createRequestThreadTools({ req, agentId }) {
             model: request.conversation.model,
             agent_id: request.conversation.agent_id || agentId,
             requestId: request.requestId,
-            requestRole: role || 'collaborator',
+            requestRole: participantRole,
             requestReplyToConversationId: request.conversation.conversationId,
             requestReplyToUserId: request.user.id,
           },
@@ -319,13 +317,14 @@ function createRequestThreadTools({ req, agentId }) {
         throw new Error('Could not create or open the participant chat.');
       }
       if (targetConversation.requestReplyToConversationId !== request.conversation.conversationId ||
-          targetConversation.requestReplyToUserId !== request.user.id) {
+          targetConversation.requestReplyToUserId !== request.user.id ||
+          targetConversation.requestRole !== participantRole) {
         targetConversation = await db.saveConvo(
           { userId: targetId },
           {
             conversationId: targetConversationId,
             requestId: request.requestId,
-            requestRole: targetConversation.requestRole || role || 'collaborator',
+            requestRole: participantRole,
             requestReplyToConversationId: request.conversation.conversationId,
             requestReplyToUserId: request.user.id,
           },
@@ -347,7 +346,7 @@ function createRequestThreadTools({ req, agentId }) {
         userId: targetId,
         email: target.email,
         name: target.name,
-        role: targetConversation.requestRole || role || 'collaborator',
+        role: participantRole,
         agentId: targetConversation.agent_id || request.conversation.agent_id || agentId,
         title: targetConversation.title || request.conversation.title,
       });
@@ -356,7 +355,7 @@ function createRequestThreadTools({ req, agentId }) {
         {
           conversationId: targetConversationId,
           user: targetId,
-          requestRole: targetConversation.requestRole || role || 'collaborator',
+          requestRole: participantRole,
         },
       ];
       const participantIds = [...new Set(allThreads.map((thread) => String(thread.user)))];
