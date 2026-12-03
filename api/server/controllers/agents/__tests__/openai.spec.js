@@ -174,6 +174,8 @@ jest.mock('@librechat/agents', () => ({
 }));
 
 jest.mock('@librechat/api', () => ({
+  ensureArchitectRequestTracked: (...args) =>
+    jest.requireActual('@librechat/api').ensureArchitectRequestTracked(...args),
   getAgentErrorMetadata: (...args) =>
     jest.requireActual('@librechat/api').getAgentErrorMetadata(...args),
   /* Provisioning moved into this package; the controllers build the callback from it. */

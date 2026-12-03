@@ -4,6 +4,7 @@ export interface RequestTrackerConfig {
   enabled: boolean;
   baseUrl?: string;
   deploymentId: string;
+  architectAgentIds?: string[];
 }
 
 export type TrackedChat = TRequestChat;

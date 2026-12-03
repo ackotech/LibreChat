@@ -108,6 +108,9 @@ const { resolveConfigServers } = require('~/server/services/MCP');
 const { getMCPManager } = require('~/config');
 const { logViolation } = require('~/cache');
 const db = require('~/models');
+const {
+  ensureArchitectRequestTracking,
+} = require('~/server/services/Endpoints/agents/requestTracking');
 
 const filterFilesByRemoteAgentAccess = (params) =>
   filterFilesByAgentAccess({ ...params, resourceType: ResourceType.REMOTE_AGENT });
@@ -463,6 +466,28 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
           return sendErrorResponse(res, 404, 'Conversation not found', 'invalid_request_error');
         }
         req.resolvedConversation = conversation;
+      }
+
+      try {
+        await ensureArchitectRequestTracking({
+          req,
+          agentId,
+          conversationId,
+          conversation: req.resolvedConversation,
+          messages: request.messages,
+        });
+      } catch (error) {
+        logger.error(
+          '[OpenAI API] Could not track Architect request:',
+          getSafeErrorMetadata(error),
+        );
+        return sendErrorResponse(
+          res,
+          503,
+          'Request tracking is temporarily unavailable. Please retry or contact the platform administrator.',
+          'server_error',
+          'request_tracker_unavailable',
+        );
       }
 
       const { decision: codeEnvironmentDecision, conversation: admittedConversation } =

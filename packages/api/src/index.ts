@@ -80,6 +80,7 @@ export * from './projects';
 /* Conversations */
 export * from './conversations';
 export * from './requests/controlPlane';
+export * from './requests/autoTrackArchitect';
 export * from './requests/asyncTasks';
 export * from './requests/security';
 export * from './feedback/review';

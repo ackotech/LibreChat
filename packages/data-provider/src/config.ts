@@ -3126,6 +3126,8 @@ const requestTrackerConfigSchema = z
   .object({
     /** Turn on the server-side connection to the Developer Productivity control plane. */
     enabled: z.boolean().default(false),
+    /** Agent IDs whose chats must receive a tracker request before tool execution. */
+    architectAgentIds: z.array(z.string().trim().min(1)).default([]),
     /** Internal control-plane URL. The browser never calls this service directly. */
     baseUrl: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),

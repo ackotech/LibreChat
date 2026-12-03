@@ -125,6 +125,9 @@ const { resolveConversationTitle } = require('~/server/services/Endpoints/titleP
 const { getMCPManager } = require('~/config');
 const { logViolation } = require('~/cache');
 const db = require('~/models');
+const {
+  ensureArchitectRequestTracking,
+} = require('~/server/services/Endpoints/agents/requestTracking');
 
 const filterFilesByRemoteAgentAccess = (params) =>
   filterFilesByAgentAccess({ ...params, resourceType: ResourceType.REMOTE_AGENT });
@@ -451,6 +454,24 @@ const executeResponse = async (envelope, { req, res }) => {
   if (!continuation) return;
   const { conversationId, parentMessageId } = continuation;
   req.resolvedConversation = continuation.conversation;
+  try {
+    await ensureArchitectRequestTracking({
+      req,
+      agentId,
+      conversationId,
+      conversation: continuation.conversation,
+      messages: inputMessages,
+    });
+  } catch (error) {
+    logger.error('[Responses API] Could not track Architect request:', getSafeErrorMetadata(error));
+    return sendResponsesErrorResponse(
+      res,
+      503,
+      'Request tracking is temporarily unavailable. Please retry or contact the platform administrator.',
+      'server_error',
+      'request_tracker_unavailable',
+    );
+  }
   const context = createResponseContext(
     { ...request, conversation_id: conversationId },
     responseId,

@@ -197,6 +197,8 @@ jest.mock('@librechat/agents', () => ({
 }));
 
 jest.mock('@librechat/api', () => ({
+  ensureArchitectRequestTracked: (...args) =>
+    jest.requireActual('@librechat/api').ensureArchitectRequestTracked(...args),
   createResponsePersistence: (...args) =>
     jest.requireActual('@librechat/api').createResponsePersistence(...args),
   admitResponseConversation: (...args) =>

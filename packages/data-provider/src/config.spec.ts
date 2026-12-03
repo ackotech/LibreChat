@@ -31,8 +31,22 @@ describe('request tracker config', () => {
   it('stays disabled by default when no tracker config is supplied', () => {
     expect(configSchema.parse({ version: '1.0' }).requestTracker).toEqual({
       enabled: false,
+      architectAgentIds: [],
       deploymentId: 'local',
     });
+  });
+
+  it('accepts the Architect agent ID allowlist for automatic request tracking', () => {
+    expect(
+      configSchema.parse({
+        version: '1.0',
+        requestTracker: {
+          enabled: true,
+          baseUrl: 'http://tracker.internal:8080',
+          architectAgentIds: ['agent-architect'],
+        },
+      }).requestTracker.architectAgentIds,
+    ).toEqual(['agent-architect']);
   });
 
   it('requires a base URL before enabling request tracking', () => {

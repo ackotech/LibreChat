@@ -17,6 +17,8 @@ uses authenticated LibreChat API routes; the control-plane token stays between b
      enabled: true
      baseUrl: http://host.docker.internal:8080
      deploymentId: local
+     architectAgentIds:
+       - agent_6sJxYHOUQUOyl3l1cESYf # Platform Architect Intake
    ```
 
 4. Make sure the `Platform Architect Intake` agent includes `route_request_to_role` with the knowledge-selected recipient role and `participantRole`,
@@ -26,7 +28,11 @@ uses authenticated LibreChat API routes; the control-plane token stays between b
 
 ## Behavior
 
-- Invoking the Architect's request workflow creates one stable request ID for the requester chat.
+- Before an allowlisted Architect handles a user message or can invoke tools, LibreChat creates (or
+  recovers) one stable request ID for that chat and stores the requester link. If tracking is
+  unavailable, the Architect turn stops before tool execution. Non-Architect agents are unaffected.
+- Set `architectAgentIds` to the IDs of the Architect agents that should create requests. An empty
+  list deliberately disables automatic creation; agent names are not used as identity.
 - Additional participants reuse one chat each per request. The request service rejects a second chat
   for the same participant.
 - Participant chat IDs, roles, and read-only share links are mirrored to the control plane. Message
